@@ -53,7 +53,9 @@ export function BotPlate({ bot, live, onPress }: BotPlateProps) {
             </View>
             <Text className="text-xs font-semibold uppercase tracking-wide text-muted">
               {bot.temperament}
-              {bot.messages.length > 0 ? ` · ${bot.messages.length} lines` : ' · not spoken yet'}
+              {bot.messages.length === 0
+                ? ' · not spoken yet'
+                : ` · ${bot.messages.length} ${bot.messages.length === 1 ? 'line' : 'lines'}`}
             </Text>
             <Text className="text-sm leading-5 text-muted" numberOfLines={2}>
               {lastLine(bot)}

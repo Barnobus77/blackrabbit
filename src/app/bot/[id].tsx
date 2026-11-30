@@ -123,7 +123,7 @@ export default function BotScreen() {
         keyboardDismissMode="interactive"
         onContentSizeChange={() => scroller.current?.scrollToEnd({ animated: true })}
         showsVerticalScrollIndicator={false}>
-        {bot.greeting && lines === 0 ? (
+        {bot.greeting ? (
           <MessageBubble
             message={{ id: 'greeting', role: 'bot', text: bot.greeting, at: bot.createdAt }}
             monogram={bot.monogram}
