@@ -24,6 +24,17 @@ export const Colors = {
   },
 } as const;
 
+/**
+ * The forge's heat ramp — the strike's core cooling from white-hot to steel. Raw
+ * values live here (never in a component): Reanimated's interpolateColor needs
+ * real colors, and a color cannot be read off a token at worklet time.
+ */
+export const HeatRamp = {
+  cold: '#8a8f99',
+  ember: '#f4703a',
+  white: '#fff6e8',
+} as const;
+
 export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
 
 export const Fonts = Platform.select({

@@ -23,17 +23,16 @@
  * between these markers. Hand-edits here are allowed but will be replaced on refine. */
 
 /* Brand accent (primary action color), per color scheme. OKLCH like HeroUI.
- * The scaffold default is Newly pink (the app icon's magenta) so the Welcome
- * screen is on-brand out of the box; lock_design replaces it with the app's own. */
+ * ChatForge's ember: the one hot color in a workshop of cool iron. */
 @layer theme {
   :root {
     @variant light {
-      --accent: oklch(0.66 0.26 325);
+      --accent: oklch(0.63 0.19 45);
       --accent-foreground: oklch(0.99 0 0);
     }
     @variant dark {
-      --accent: oklch(0.72 0.22 325);
-      --accent-foreground: oklch(0.16 0 0);
+      --accent: oklch(0.7 0.18 48);
+      --accent-foreground: oklch(0.16 0.01 40);
     }
   }
 }
@@ -42,6 +41,58 @@
  * from this (HeroUI: --radius-2xl = --radius * 2, etc.). Larger = softer/cozier. */
 @theme {
   --radius: 0.75rem;
+}
+
+/* ChatForge palette — steel, plate, graphite, quench. Light is the pale steel
+ * shop floor; dark is the forge at night, keyed lower and warmer, not inverted. */
+@layer base {
+  :root {
+    @variant light {
+      --background: oklch(0.962 0.004 250);
+      --foreground: oklch(0.185 0.012 260);
+      --muted: oklch(0.52 0.012 260);
+      --surface: oklch(1 0 0);
+      --surface-foreground: oklch(0.185 0.012 260);
+      --surface-secondary: oklch(0.945 0.005 250);
+      --surface-secondary-foreground: oklch(0.185 0.012 260);
+      --surface-tertiary: oklch(0.925 0.006 250);
+      --surface-tertiary-foreground: oklch(0.185 0.012 260);
+      --border: oklch(0.89 0.008 250);
+      --quench: oklch(0.55 0.09 215);
+      --default: oklch(0.93 0.006 250);
+      --default-foreground: oklch(0.185 0.012 260);
+      --field-background: oklch(1 0 0);
+      --segment: oklch(1 0 0);
+    }
+    @variant dark {
+      --background: oklch(0.155 0.008 255);
+      --foreground: oklch(0.965 0.003 250);
+      --muted: oklch(0.7 0.012 255);
+      --surface: oklch(0.205 0.01 255);
+      --surface-foreground: oklch(0.965 0.003 250);
+      --surface-secondary: oklch(0.235 0.011 255);
+      --surface-secondary-foreground: oklch(0.965 0.003 250);
+      --surface-tertiary: oklch(0.26 0.012 255);
+      --surface-tertiary-foreground: oklch(0.965 0.003 250);
+      --border: oklch(0.29 0.012 255);
+      --quench: oklch(0.68 0.09 215);
+      --default: oklch(0.27 0.012 255);
+      --default-foreground: oklch(0.965 0.003 250);
+      --field-background: oklch(0.205 0.01 255);
+      --segment: oklch(0.33 0.012 255);
+    }
+  }
+}
+
+/* Utility color for the quench token (the "working" state, secondary data). */
+@utility bg-quench {
+  background-color: var(--quench);
+}
+@utility text-quench {
+  color: var(--quench);
+}
+@utility border-quench {
+  border-color: var(--quench);
 }
 /* @newly:tokens:end */
 
