@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { apiPost } from '@/lib/api';
+import { apiPost, isOutOfCredits } from '@/lib/api';
+import { useAiStatusStore } from '@/features/forge/store/ai-status-store';
 import { useForgeStore } from '@/features/forge/store/forge-store';
 import type { Bot } from '@/features/forge/types/bot';
 
@@ -19,6 +20,7 @@ export function fallbackGreeting(bot: Bot): string {
  */
 export function useBotGreeting(bot: Bot | undefined): GreetingState {
   const setGreeting = useForgeStore((s) => s.setGreeting);
+  const setPaused = useAiStatusStore((s) => s.setPaused);
   const asked = useRef<string | null>(null);
   const [state, setState] = useState<GreetingState>('idle');
 
@@ -40,9 +42,11 @@ export function useBotGreeting(bot: Bot | undefined): GreetingState {
         });
         if (cancelled) return;
         setGreeting(bot.id, result.greeting || fallbackGreeting(bot));
+        setPaused(false);
         setState('done');
-      } catch {
+      } catch (caught) {
         if (cancelled) return;
+        setPaused(isOutOfCredits(caught));
         setGreeting(bot.id, fallbackGreeting(bot));
         setState('failed');
       }
@@ -51,7 +55,7 @@ export function useBotGreeting(bot: Bot | undefined): GreetingState {
     return () => {
       cancelled = true;
     };
-  }, [bot, setGreeting]);
+  }, [bot, setGreeting, setPaused]);
 
   return state;
 }

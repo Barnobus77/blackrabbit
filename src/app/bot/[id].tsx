@@ -9,6 +9,7 @@ import { MessageBubble } from '@/features/forge/components/message-bubble';
 import { TemperedMoment } from '@/features/forge/components/tempered-moment';
 import { useBotChat } from '@/features/forge/hooks/use-bot-chat';
 import { useBotGreeting } from '@/features/forge/hooks/use-bot-greeting';
+import { useAiStatusStore } from '@/features/forge/store/ai-status-store';
 import { useForgeStore } from '@/features/forge/store/forge-store';
 import { confirmDelete } from '@/lib/confirm';
 
@@ -26,6 +27,8 @@ export default function BotScreen() {
   const border = useThemeColor('border');
   const surface = useThemeColor('surface');
   const foreground = useThemeColor('foreground');
+
+  const paused = useAiStatusStore((s) => s.paused);
 
   const [draft, setDraft] = useState('');
   const scroller = useRef<ScrollView>(null);
@@ -146,7 +149,7 @@ export default function BotScreen() {
           />
         ))}
 
-        {error ? (
+        {error && !paused ? (
           <View className="flex-row items-center gap-3 rounded-xl border border-border bg-surface px-4 py-3">
             <Text className="flex-1 text-sm leading-5 text-muted">{error}</Text>
             <Pressable onPress={retry}>
@@ -158,6 +161,21 @@ export default function BotScreen() {
 
       {temperedNow ? (
         <TemperedMoment name={bot.name} monogram={bot.monogram} onDone={clearTempered} />
+      ) : null}
+
+      {paused ? (
+        <View className="gap-2 border-t border-border bg-surface px-5 py-3">
+          <Text className="text-sm font-semibold text-foreground">
+            {bot.name} cannot answer yet
+          </Text>
+          <Text className="text-sm leading-5 text-muted">
+            The model has no credits left, so replies are paused. Add credits in Newly under
+            Billing, then check again and it will pick up where you left off.
+          </Text>
+          <Pressable onPress={retry} className="items-start">
+            <Text className="text-sm font-semibold text-accent">Check again</Text>
+          </Pressable>
+        </View>
       ) : null}
 
       <View

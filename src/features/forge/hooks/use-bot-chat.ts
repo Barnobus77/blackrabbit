@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { ApiError, isOutOfCredits, streamPost } from '@/lib/api';
+import { useAiStatusStore } from '@/features/forge/store/ai-status-store';
 import { useForgeStore } from '@/features/forge/store/forge-store';
 import type { Bot } from '@/features/forge/types/bot';
 
@@ -14,7 +15,7 @@ function newID(prefix: string): string {
 /** Turn the backend's error into a line the person can act on. */
 function explain(error: unknown): string {
   if (isOutOfCredits(error)) {
-    return 'The model is out of credits, so no reply could be written. The owner needs to top up Newly credits in Billing in Newly.';
+    return 'The model has run out of credits, so it cannot answer yet. Add credits in Newly under Billing, then try again.';
   }
   if (error instanceof ApiError && error.status === 401) {
     return 'You are signed out. Sign back in to keep talking.';
@@ -50,6 +51,7 @@ export function useBotChat(bot: Bot | undefined): UseBotChatResult {
   const updateMessage = useForgeStore((s) => s.updateMessage);
   const markTempered = useForgeStore((s) => s.markTempered);
   const removeMessage = useForgeStore((s) => s.removeMessage);
+  const setPaused = useAiStatusStore((s) => s.setPaused);
 
   useEffect(
     () => () => {
@@ -91,6 +93,7 @@ export function useBotChat(bot: Bot | undefined): UseBotChatResult {
           return;
         }
         updateMessage(bot.id, replyID, { streaming: false });
+        setPaused(false);
 
         const total = history.length + 1;
         if (total >= TEMPER_AT && !bot.tempered) {
@@ -102,6 +105,7 @@ export function useBotChat(bot: Bot | undefined): UseBotChatResult {
           updateMessage(bot.id, replyID, { streaming: false });
           return;
         }
+        setPaused(isOutOfCredits(caught));
         const message = explain(caught);
         // Keep whatever arrived; a partial answer beats a vanished one. With nothing
         // arrived, the empty bubble goes and the error line explains it in its place.
@@ -116,7 +120,7 @@ export function useBotChat(bot: Bot | undefined): UseBotChatResult {
         abortRef.current = null;
       }
     },
-    [bot, addMessage, updateMessage, markTempered, removeMessage],
+    [bot, addMessage, updateMessage, markTempered, removeMessage, setPaused],
   );
 
   const send = useCallback(
