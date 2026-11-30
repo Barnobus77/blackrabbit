@@ -1,5 +1,27 @@
 import { API_URL, BEARER_TOKEN_KEY, tokenStorage } from '@/lib/auth';
 
+/** A failed request that carries the backend's own error code. */
+export class ApiError extends Error {
+  constructor(
+    readonly code: string,
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
+
+export class StreamError extends ApiError {
+  constructor(code: string) {
+    super(code, code, 200);
+  }
+}
+
+/** The backend's codes that mean "the model cannot answer right now". */
+export function isOutOfCredits(error: unknown): boolean {
+  return error instanceof ApiError && error.code === 'insufficient_balance';
+}
+
 export const getBearerToken = async (): Promise<string | null> => {
   try {
     return await tokenStorage.getItem(BEARER_TOKEN_KEY);
@@ -22,7 +44,8 @@ export async function apiPost<T>(endpoint: string, data: unknown, signal?: Abort
   });
   if (!response.ok) {
     const body = (await response.json().catch(() => ({}))) as { error?: string };
-    throw new Error(body.error ?? `request_failed_${response.status}`);
+    const code = body.error ?? 'request_failed';
+    throw new ApiError(code, code, response.status);
   }
   return response.json() as Promise<T>;
 }
@@ -51,9 +74,10 @@ export async function streamPost(
 
   if (!response.ok) {
     const body = (await response.json().catch(() => ({}))) as { error?: string };
-    throw new Error(body.error ?? `request_failed_${response.status}`);
+    const code = body.error ?? 'request_failed';
+    throw new ApiError(code, code, response.status);
   }
-  if (!response.body) throw new Error('stream_unavailable');
+  if (!response.body) throw new ApiError('stream_unavailable', 'stream_unavailable', 503);
 
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
@@ -69,7 +93,9 @@ export async function streamPost(
       if (markerAt >= 0) {
         const visible = pending.slice(0, markerAt);
         if (visible) onChunk(visible);
-        throw new Error('chat_failed');
+        const rest = pending.slice(markerAt + MARKER.length);
+        const code = rest.slice(0, rest.indexOf(']')).trim() || 'unknown';
+        throw new StreamError(code);
       }
 
       // The marker can straddle two chunks: keep back only as much tail as

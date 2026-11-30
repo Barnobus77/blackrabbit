@@ -31,7 +31,7 @@ export default function BotScreen() {
   const scroller = useRef<ScrollView>(null);
 
   const { thinking, error, send, retry, temperedNow, clearTempered } = useBotChat(bot);
-  useBotGreeting(bot);
+  const greetingState = useBotGreeting(bot);
 
   useEffect(() => {
     if (id) openBot(id);
@@ -131,7 +131,7 @@ export default function BotScreen() {
           />
         ) : null}
 
-        {lines === 0 && !bot.greeting ? (
+        {lines === 0 && !bot.greeting && greetingState === 'writing' ? (
           <Text className="text-center text-sm text-muted">
             Forging the opening line in {bot.name}'s voice…
           </Text>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { streamPost } from '@/lib/api';
+import { ApiError, isOutOfCredits, streamPost } from '@/lib/api';
 import { useForgeStore } from '@/features/forge/store/forge-store';
 import type { Bot } from '@/features/forge/types/bot';
 
@@ -9,6 +9,20 @@ const TEMPER_AT = 10;
 
 function newID(prefix: string): string {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+/** Turn the backend's error into a line the person can act on. */
+function explain(error: unknown): string {
+  if (isOutOfCredits(error)) {
+    return 'The model is out of credits, so no reply could be written. The owner needs to top up Newly credits in Billing in Newly.';
+  }
+  if (error instanceof ApiError && error.status === 401) {
+    return 'You are signed out. Sign back in to keep talking.';
+  }
+  if (error instanceof ApiError && error.code === 'no_prompt') {
+    return 'That line arrived empty. Type it again.';
+  }
+  return 'The forge went cold mid-reply. Try again.';
 }
 
 interface UseBotChatResult {
@@ -35,6 +49,7 @@ export function useBotChat(bot: Bot | undefined): UseBotChatResult {
   const addMessage = useForgeStore((s) => s.addMessage);
   const updateMessage = useForgeStore((s) => s.updateMessage);
   const markTempered = useForgeStore((s) => s.markTempered);
+  const removeMessage = useForgeStore((s) => s.removeMessage);
 
   useEffect(
     () => () => {
@@ -71,7 +86,7 @@ export function useBotChat(bot: Bot | undefined): UseBotChatResult {
         );
 
         if (!reply.trim()) {
-          updateMessage(bot.id, replyID, { streaming: false });
+          removeMessage(bot.id, replyID);
           setError('The bot answered with nothing. Try asking again.');
           return;
         }
@@ -87,22 +102,21 @@ export function useBotChat(bot: Bot | undefined): UseBotChatResult {
           updateMessage(bot.id, replyID, { streaming: false });
           return;
         }
-        const message =
-          caught instanceof Error && caught.message.includes('401')
-            ? 'You are signed out. Sign back in to keep talking.'
-            : 'The forge went cold mid-reply. Try again.';
-        // Keep whatever arrived; a partial answer beats a vanished one.
-        updateMessage(bot.id, replyID, {
-          streaming: false,
-          text: reply || message,
-        });
-        if (!reply) setError(message);
+        const message = explain(caught);
+        // Keep whatever arrived; a partial answer beats a vanished one. With nothing
+        // arrived, the empty bubble goes and the error line explains it in its place.
+        if (reply) {
+          updateMessage(bot.id, replyID, { streaming: false, text: reply });
+        } else {
+          removeMessage(bot.id, replyID);
+        }
+        setError(message);
       } finally {
         setThinking(false);
         abortRef.current = null;
       }
     },
-    [bot, addMessage, updateMessage, markTempered],
+    [bot, addMessage, updateMessage, markTempered, removeMessage],
   );
 
   const send = useCallback(
